@@ -1,0 +1,153 @@
+// app.js - minimal frontend logic for ClinicCare (Auth + Patients + Appointment)
+const API_BASE = 'http://localhost:8080'; // change if backend runs elsewhere
+
+// utility fetch wrapper that adds Authorization header if token present
+async function apiFetch(path, opts = {}) {
+  const headers = opts.headers || {};
+  const token = localStorage.getItem('clinicare_token');
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (!headers['Content-Type'] && opts.body && !(opts.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(API_BASE + path, {...opts, headers});
+  if (res.status === 401) {
+    // unauthorized -> redirect to login
+    console.warn('Unauthorized, redirecting to login');
+    localStorage.removeItem('clinicare_token');
+    window.location = '/index.html';
+    throw new Error('Unauthorized');
+  }
+  return res;
+}
+
+/* ---------- Login page ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.getElementById('btnLogin')) {
+    document.getElementById('btnLogin').addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      if (!email || !password) return alert('Email and password required');
+      try {
+        const res = await fetch(API_BASE + '/api/auth/login', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({email, password})
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(()=>({message:res.statusText}));
+          return alert('Login failed: ' + (err.message||res.statusText));
+        }
+        const data = await res.json();
+        localStorage.setItem('clinicare_token', data.accessToken || data.token || data.access_token || '');
+        window.location = '/dashboard.html';
+      } catch (e) {
+        console.error(e);
+        alert('Login error: ' + e.message);
+      }
+    });
+  }
+
+  /* register */
+  if (document.getElementById('btnRegister')) {
+    document.getElementById('btnRegister').addEventListener('click', async () => {
+      const name = document.getElementById('r_name').value.trim();
+      const email = document.getElementById('r_email').value.trim();
+      const password = document.getElementById('r_password').value.trim();
+      const role = document.getElementById('r_role').value;
+      if (!name||!email||!password) return alert('Please fill required fields');
+      try {
+        const res = await fetch(API_BASE + '/api/auth/register', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({name,email,password,role})
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(()=>({message:res.statusText}));
+          return alert('Register failed: ' + (err.message||res.statusText));
+        }
+        alert('Registered successfully. Please login.');
+        window.location = '/index.html';
+      } catch (e) {
+        console.error(e); alert('Register error: ' + e.message);
+      }
+    });
+  }
+
+  /* dashboard load patients */
+  if (document.getElementById('patientsBody')) {
+    const token = localStorage.getItem('clinicare_token');
+    if (!token) { window.location = '/index.html'; return; }
+    loadPatients();
+
+    document.getElementById('btnNewPatient').addEventListener('click', () => {
+      // open quick create patient (simple prompt for demo)
+      const name = prompt('Patient name');
+      if (!name) return;
+      const email = prompt('Patient email (optional)');
+      const password = prompt('Temporary password (e.g. pwd123)');
+      const body = { name, email: email||`${name.replace(/\s+/g,'').toLowerCase()}@client`, password: password||'password' };
+      apiFetch('/api/patients', { method:'POST', body: JSON.stringify({...body, age:20, gender:'Male'})})
+        .then(r=>r.json()).then(d=>{ alert('Patient created: '+d.name); loadPatients(); })
+        .catch(e=>alert('Create failed: '+e.message));
+    });
+
+    // logout
+    document.getElementById('logout').addEventListener('click', ()=>{
+      localStorage.removeItem('clinicare_token');
+      window.location = '/index.html';
+    });
+
+    // modal handlers
+    const modal = document.getElementById('modal');
+    document.getElementById('closeModal').onclick = ()=>modal.style.display='none';
+    document.getElementById('btnBook').onclick = async ()=>{
+      const doctorId = document.getElementById('modalDoctor').value.trim();
+      const patientId = document.getElementById('modalPatient').value.trim();
+      const date = document.getElementById('modalDate').value;
+      const time = document.getElementById('modalTime').value;
+      const reason = document.getElementById('modalReason').value;
+      if (!doctorId||!patientId||!date||!time) return alert('Fill required fields');
+      try {
+        const res = await apiFetch('/api/appointments', { method:'POST', body: JSON.stringify({
+          doctorId: parseInt(doctorId), patientId: parseInt(patientId), appointmentDate: date, appointmentTime: time, reason
+        })});
+        if (!res.ok) {
+          const err = await res.json().catch(()=>({message:res.statusText}));
+          return alert('Booking failed: ' + (err.message||res.statusText));
+        }
+        const data = await res.json();
+        alert('Booked id: '+data.id);
+        modal.style.display='none';
+        loadPatients(); // refresh to show new appointment maybe
+      } catch (e) { alert('Error: '+e.message); }
+    };
+  }
+});
+
+/* load patients and render */
+async function loadPatients() {
+  try {
+    const res = await apiFetch('/api/patients');
+    if (!res.ok) { const err = await res.json().catch(()=>({})); throw new Error(err.message||res.statusText); }
+    const list = await res.json();
+    const tbody = document.getElementById('patientsBody');
+    tbody.innerHTML = '';
+    list.forEach((p,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i+1}</td>
+        <td>${p.name||'-'}</td>
+        <td>${p.email||'-'}</td>
+        <td>${p.age||'-'}</td>
+        <td>
+          <button class="action-btn" onclick="openBook(${p.id})">Book</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (e) {
+    console.error(e); alert('Could not load patients: '+e.message);
+  }
+}
+window.openBook = function(patientId) {
+  document.getElementById('modalPatient').value = patientId;
+  document.getElementById('modal').style.display = 'flex';
+};

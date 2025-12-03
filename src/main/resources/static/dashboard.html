@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8"/>
+    <title>ClinicCare — Dashboard</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="container app">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo-circle">C</div>
+            <div style="font-weight:800">ClinicCare</div>
+        </div>
+        <nav class="menu">
+            <a id="m_patients" class="active" href="#">Patients</a>
+            <a id="m_appointments" href="#">Appointments</a>
+            <a id="m_prescriptions" href="#">Prescriptions</a>
+            <a id="m_reports" href="#">Lab Reports</a>
+            <a id="logout" href="#" style="margin-top:10px;color:#ffd6d6">Logout</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <div>
+                <div style="font-weight:700;font-size:18px">Patients</div>
+                <div class="small">Manage patients & appointments</div>
+            </div>
+            <div class="search">
+                <input id="searchInput" class="input" placeholder="Search patient by name">
+                <button id="btnNewPatient" class="action-btn" style="background:#27AE60">+ New</button>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <table class="table" id="patientsTable">
+                <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Age</th><th>Actions</th></tr></thead>
+                <tbody id="patientsBody">
+                <!-- rows populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<!-- Book Appointment Modal -->
+<div id="modal" class="modal-backdrop">
+    <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div style="font-weight:800">Book Appointment</div>
+            <button id="closeModal" class="action-btn" style="background:#eb5757">Close</button>
+        </div>
+        <div class="form-grid">
+            <div>
+                <label>Doctor ID</label>
+                <input id="modalDoctor" class="input">
+            </div>
+            <div>
+                <label>Patient ID</label>
+                <input id="modalPatient" class="input">
+            </div>
+            <div>
+                <label>Date</label>
+                <input id="modalDate" type="date" class="input">
+            </div>
+            <div>
+                <label>Time</label>
+                <input id="modalTime" type="time" class="input">
+            </div>
+        </div>
+
+        <div style="margin-top:12px">
+            <label>Reason</label>
+            <input id="modalReason" class="input">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="btnBook" class="btn" style="width:auto;padding:10px 18px">Book Appointment</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

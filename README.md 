@@ -1,0 +1,105 @@
+# ClinicCare – Digital Health Record & Appointment Management System
+
+ClinicCare is a Spring Boot–based backend system designed for small clinics to manage:
+
+- Patient records
+- Doctor profiles
+- Appointment booking
+- Prescriptions
+
+The goal is to provide a simple, production-style backend that can later be connected to a web or mobile frontend.
+
+---
+
+## ✨ Features
+
+- **JWT-based Authentication & Authorization**
+  - Login with email & password
+  - Role-based access: `ADMIN`, `DOCTOR`, `RECEPTIONIST`, `PATIENT`
+
+- **Patient Management**
+  - Register patients with demographic and medical history
+  - View and update patient profiles
+  - Search patients by name
+
+- **Doctor Management**
+  - Store doctor profiles with specialization and experience
+  - Fetch doctors by ID or filter by specialization
+
+- **Appointment Management**
+  - Book appointments between doctor and patient
+  - Prevent double-booking for the same time slot
+  - Track appointment status: `BOOKED`, `COMPLETED`, `CANCELLED`
+  - List appointments for a doctor (by date) or for a patient
+
+- **Prescription Management**
+  - Create prescriptions linked to appointments
+  - Store multiple medicines per prescription (name, dosage, frequency, duration)
+  - List prescriptions for a patient
+
+- **Global Error Handling**
+  - Standard JSON error responses for 400 / 404 / 500
+
+- **API Documentation**
+  - Swagger UI using springdoc-openapi
+
+---
+
+## 🧱 Tech Stack
+
+- **Language:** Java 17+
+- **Framework:** Spring Boot (Web, Data JPA, Security, Validation)
+- **Auth:** Spring Security + JWT
+- **Database:** MySQL (can be switched to PostgreSQL)
+- **ORM:** Hibernate via Spring Data JPA
+- **API Docs:** springdoc-openapi (Swagger UI)
+- **Build Tool:** Maven
+- **Testing (planned):** JUnit 5, Mockito
+
+---
+
+## 🗂️ High-Level Architecture
+
+Layered architecture:
+
+- **Controller Layer** – REST endpoints, request/response DTOs
+- **Service Layer** – business logic, validations, transaction handling
+- **Repository Layer** – Spring Data JPA repositories
+- **Security Layer** – JWT filter, authentication, authorization
+- **Persistence Layer** – JPA entities mapped to database tables
+
+Request flow:
+
+> Client (Web / Mobile) → REST Controller → Service → Repository → Database
+> (Secured by Spring Security + JWT)
+
+---
+
+## 📂 Project Structure (Simplified)
+
+```text
+com.clinicare
+ ├── ClinicCareApplication.java
+ ├── config
+ │    └── SecurityConfig.java
+ ├── security
+ │    ├── JwtAuthenticationFilter.java
+ │    ├── JwtTokenProvider.java
+ │    └── CustomUserDetailsService.java
+ ├── controller
+ │    ├── AuthController.java
+ │    ├── PatientController.java
+ │    ├── DoctorController.java
+ │    ├── AppointmentController.java
+ │    └── PrescriptionController.java
+ ├── service
+ │    ├── AuthService.java
+ │    ├── PatientService.java
+ │    ├── DoctorService.java
+ │    ├── AppointmentService.java
+ │    └── PrescriptionService.java
+ ├── service.impl
+ ├── repository
+ ├── entity
+ ├── dto
+ └── exception
